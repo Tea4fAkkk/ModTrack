@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+build/
+dist/
+*.spec
+
+# Rust
+target/
+
+# Compiled binaries & release archives
+*.exe
+*.dll
+*.o
+*.a
+*.obj
+*.pdb
+*.zip
+releases/
+
+# Runtime state & logs
+Library/
+Reports/
+ModTrack/
+desktop-check.json
+desktop-error.txt
+desktop.png
+*.log
+.DS_Store
+Thumbs.db

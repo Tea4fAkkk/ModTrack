@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mod 管理器 · vivid/silent</title><link rel="icon" href="data:,"><style>
+:root {
+    --bg: #07090f;
+    --surface: #0d111a;
+    --surface-2: #141a28;
+    --surface-3: #1a2234;
+    --surface-hover: #1b2336;
+    --border: #1e273b;
+    --border-hi: #2f3d59;
+    --text: #f3f6fb;
+    --text-2: #a8b5ca;
+    --text-3: #8392ab;
+    --pink: #f42476;
+    --pink-hi: #ff478e;
+    --pink-soft: rgba(244, 36, 118, 0.13);
+    --pink-border: rgba(244, 36, 118, 0.34);
+    --cyan: #22d3ee;
+    --cyan-hi: #56e4fa;
+    --cyan-soft: rgba(34, 211, 238, 0.11);
+    --cyan-border: rgba(34, 211, 238, 0.30);
+    --cta-ink: #041219;
+    --op: #76ff00;
+    --md: #00b2ff;
+    --fn: #ff3020;
+    --en: #c44dff;
+    --bs: #ff1ad9;
+    --good: #34d399;
+    --bad: #f87171;
+    --gold: #facc15;
+    --silver: #e2e8f0;
+    --bronze: #fb923c;
+    --display: "Chakra Petch", "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --num: "Chakra Petch", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 9px;
+    --radius-sm: 7px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --container: 1220px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; overflow-x: clip; color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(ellipse 52% 28% at 14% -6%, rgba(244, 36, 118, 0.085), transparent 65%),
+      radial-gradient(ellipse 48% 26% at 88% -4%, rgba(34, 211, 238, 0.08), transparent 65%),
+      var(--bg);
+  }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+html{background:var(--bg)}
+[hidden]{display:none!important}body{font-size:14px;line-height:1.55}
+header{background:#0b0e17e6;border-bottom:1px solid var(--border)}
+.wrap{width:min(100% - 8vw,1160px);margin-inline:auto}
+header .wrap,.row,.brand,.actions,.title,.file,.tools,.stats,.tabs,.space,.count,.search,button{display:flex;align-items:center}
+header .wrap,.title,.tools,.space,.stats{justify-content:space-between}
+header .wrap{min-height:64px;gap:16px}
+.brand{font:700 21px var(--display);letter-spacing:-.25px;white-space:nowrap}
+.brand>svg{width:33px;height:33px;margin-right:8px}
+.v{color:var(--pink)}.s{color:var(--cyan)}.sl{color:var(--text-3);margin:0 2px}
+.brand small{padding:2px 0 2px 18px;margin-left:18px;border-left:1px solid var(--border-hi);font:600 14px var(--sans);color:var(--text-2)}
+.actions{gap:10px}
+button,input{font:inherit;color:inherit}
+button{gap:8px;padding:0 15px;min-height:39px;justify-content:center;cursor:pointer;background:var(--surface-2);border:1px solid var(--border-hi);border-radius:var(--radius-sm);font-weight:600;transition:background .15s,color .15s,border-color .15s}
+button:hover:enabled,.search:focus-within{border-color:var(--cyan-border);background:var(--surface-hover)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.bare{background:none;border-color:transparent;color:var(--text-2);padding:0 9px}
+.icon{height:18px;width:18px;flex:none;stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:currentColor;stroke-width:1.75}
+.primary{background:var(--cyan);color:var(--cta-ink);border-color:transparent;font-weight:700}
+.primary:hover:enabled{background:var(--cyan-hi)}
+.title{margin:40px 0 26px;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font-size:29px;line-height:1.3;letter-spacing:-.7px}
+.title p{margin-top:7px;color:var(--text-2)}
+main{padding-bottom:50px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:24px;align-items:start}
+.library,aside{min-width:0}
+.tools{border-bottom:1px solid var(--border);gap:12px;margin-bottom:14px}
+.tabs{gap:24px}
+.tabs button{padding:0 2px;min-height:54px;position:relative;background:none!important;color:var(--text-2);border:none;font-weight:500}
+.tabs button[aria-pressed=true]{color:var(--text);font-weight:700}
+.tabs button[aria-pressed=true]:after{content:"";height:2px;background:var(--pink);position:absolute;bottom:-1px;left:0;right:0}
+.tabs b{font:500 12px var(--mono);color:var(--text-3)}
+.tabs button[aria-pressed=true] b{color:var(--pink-hi)}
+.search{border:1px solid var(--border);background:var(--surface);padding:0 12px;border-radius:6px;gap:9px;color:var(--text-3);height:35px;max-width:215px;min-width:0}
+.search input{color:var(--text);font-size:13px;outline:none;background:none;border:none;min-width:0;width:100%}
+.search input::placeholder{color:var(--text-3)}
+#list{display:grid;gap:10px}
+.row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:19px 20px 19px 14px;gap:16px;min-height:114px}
+.row.on{border-color:var(--cyan-border);background:linear-gradient(100deg,#0c1925,#0d121c)}
+.row:hover{border-color:var(--border-hi)}
+.row.on:hover{border-color:#257f96}
+.order{color:var(--text-3);font:500 12px var(--mono);display:grid;justify-items:center;gap:2px}
+.order button{background:transparent;border:0;border-radius:4px;padding:0;width:28px;min-height:22px;color:var(--text-2)}
+.order button:disabled{opacity:.18}
+.order button:hover:enabled{color:var(--cyan)}
+.art{width:70px;height:70px;flex:none;border-radius:8px}
+.info{min-width:0;flex:1;overflow-wrap:anywhere}
+.info h2{font-size:17px;font-weight:650;line-height:1.4;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.info h2 span{font:400 12px var(--mono);color:var(--text-3)}
+.desc{color:var(--text-2);font-size:13px;margin:4px 0}
+.meta{font-size:12px;color:var(--text-3)}
+.live{color:var(--good);margin-left:10px}
+.switch{position:relative;padding:0;height:23px;min-height:23px;width:42px;border:1px solid #46536e;border-radius:30px;background:#30394f;justify-content:flex-start;flex:none}
+.switch:after{content:"";position:absolute;inset:-11px -3px}.switch:before{display:block;content:'';background:#e0e5ef;height:15px;width:15px;border-radius:50%;margin-left:3px;transition:transform .14s}
+.switch[aria-checked=true]{background:var(--cyan);border-color:transparent}
+.switch[aria-checked=true]:before{transform:translateX(19px);background:var(--cta-ink)}
+.switch:hover:enabled{border-color:var(--cyan)}
+#drop{margin-top:14px;width:100%;min-height:64px;color:var(--text-3);font-size:13px;border:1px dashed var(--border-hi);background:none;font-weight:400}
+#drop:hover:enabled,.library.over #drop{background:var(--cyan-soft);border-color:var(--cyan);color:var(--cyan)}
+aside{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--cyan);border-radius:var(--radius);padding:21px}
+aside h2,dialog h2{font-size:17px;letter-spacing:.2px}
+.file{gap:10px;margin:20px 0 6px;font:600 15px var(--mono)}
+.file .icon{color:var(--cyan)}.file small{font:12px var(--mono);margin-left:auto;color:var(--text-2)}
+#location{overflow-wrap:anywhere;color:var(--text-3);font:12px/1.65 var(--mono)}
+.stats{font-size:13px;color:var(--text-2);gap:12px;margin:9px 0}
+.stats b{font:500 14px var(--mono);color:var(--text)}
+hr{height:1px;border:none;background:var(--border);margin:18px 0}
+#hint{font-size:13px;color:var(--text-2);padding:12px;border-radius:6px;background:var(--surface-2);margin:18px 0;overflow-wrap:anywhere}
+aside button{width:100%;min-height:43px}
+#restore{margin-top:7px;font-size:13px;min-height:34px}
+aside .primary:disabled{background:#1c3542;color:#91b4c2;opacity:.78}
+#feedback{margin-top:14px;font-size:13px;line-height:1.65;color:var(--good);overflow-wrap:anywhere;white-space:pre-wrap}
+#feedback:empty{display:none}
+.error{color:var(--bad)!important}
+#feedback.working{color:var(--cyan)}
+#feedback.working:before{content:'';display:inline-block;width:12px;height:12px;margin-right:9px;border:2px solid var(--cyan-border);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:46px 15px;text-align:center;color:var(--text-2)}
+.empty button{margin:14px auto 0}
+dialog{margin:auto;width:min(430px,94vw);background:var(--surface-2);border:1px solid var(--border-hi);color:var(--text);border-radius:12px;padding:25px}
+dialog::backdrop{background:rgba(2,5,12,.8)}
+dialog p{color:var(--text-2);margin:14px 0 24px;white-space:pre-line;overflow-wrap:anywhere}
+dialog .actions{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr) 280px;gap:16px}.row{gap:10px;padding:15px 12px 15px 6px}.art{width:54px;height:54px}.tabs{gap:14px}.search{max-width:166px}aside{padding:17px}}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}.title{margin:26px 0 15px}.search{max-width:220px}.title .actions{flex-wrap:wrap}.brand small{display:none}.art{width:62px;height:62px}}
+@media(max-width:570px){.wrap{width:calc(100% - 28px)}h1{font-size:24px}.brand{font-size:18px}.brand>svg{width:27px;margin-right:5px}header .actions span{display:none}header .actions{gap:1px}header .actions button{padding-inline:6px}header .wrap{min-height:56px}.title .actions{display:grid;grid-template-columns:auto 1fr;width:100%}.title p{font-size:13px}.tools{flex-direction:column-reverse;align-items:stretch;gap:0}.tabs{gap:23px}.search{max-width:none}.row{flex-wrap:wrap;gap:9px;padding:14px 12px 14px 6px}.art{width:42px;height:42px}.info h2{font-size:15px;gap:5px}.desc,.meta{font-size:12px}.switch{width:38px}.switch[aria-checked=true]:before{transform:translateX(15px)}.order button{min-height:30px}.title button{font-size:13px;padding:0 10px}.tabs button{min-height:47px}}
+@media(max-width:360px){.row .art{display:none}.info h2{font-size:14px}.desc,.meta{text-wrap:pretty}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true">
+          <polygon points="16,2 23,9 16,16 9,9" fill="#ff006a"/>
+          <polygon points="9,9 16,16 9,23 2,16" fill="#b8004d"/>
+          <polygon points="23,9 30,16 23,23 16,16" fill="#00a8b8"/>
+          <polygon points="16,16 23,23 16,30 9,23" fill="#00f0ff"/>
+          <line x1="9" y1="23" x2="23" y2="9" stroke="#07080d" stroke-width="1.3"/>
+          <line x1="9" y1="9" x2="23" y2="23" stroke="rgba(7,8,13,0.45)" stroke-width="1"/>
+          <polygon points="16,2 30,16 16,30 2,16" fill="none" stroke="#07080d" stroke-width="1.6"/>
+        </svg><span class="v">vivid</span><span class="sl">/</span><span class="s">silent</span><small>Mod 管理器</small></div>
+<div class="actions"><button id="folder" class="bare" aria-label="打开 Mod 文件夹" data-i="folder"><span>打开文件夹</span></button><button id="refresh" class="bare" aria-label="重新扫描" data-i="refresh"><span>重新扫描</span></button></div></div></header>
+<main class="wrap"><div class="title"><div><h1>我的 Mod</h1><p>按从上到下的顺序加载，应用后在游戏中生效。</p></div>
+<div class="actions"><button id="import" data-i="plus">导入 ZIP</button><button id="quick" class="primary" data-i="bolt">快速安装 ZIP</button></div></div>
+<div class="layout"><section class="library" aria-label="Mod 列表">
+<div class="tools"><div class="tabs" role="group" aria-label="筛选"><button data-filter="all" aria-pressed="true">全部<b></b></button><button data-filter="enabled" aria-pressed="false">已启用<b></b></button><button data-filter="installed" aria-pressed="false">已安装<b></b></button></div><label class="search" data-i="search"><input type="search" id="query" placeholder="搜索 Mod" aria-label="搜索 Mod"></label></div>
+<div id="list"></div><button id="drop" data-i="upload">拖入 ZIP，或点击导入到库</button></section>
+<aside><h2>安装到游戏</h2><div class="file" data-i="file">data.win<small id="size"></small></div><div id="location"></div><hr>
+<div class="stats">已启用<b id="selected">0</b></div><div class="stats">已由本管理器安装<b id="installed">0</b></div><div id="hint">正在读取本地游戏目录…</div>
+<button id="apply" class="primary" data-i="check" disabled>应用到 data.win</button><button id="restore" class="bare" data-i="undo" disabled>还原到安装前</button><div id="feedback" role="status" aria-live="polite"></div></aside></div></main>
+<input hidden id="zip" type="file" accept=".zip,application/zip">
+<dialog id="modal" aria-labelledby="ask"><h2 id="ask"></h2><p id="why"></p><div class="actions"><button id="cancel" autofocus>取消</button><button id="confirm" class="primary"></button></div></dialog>
+<script nonce="__SESSION__">
+'use strict';
+const token="__SESSION__", $=id=>document.getElementById(id);
+if(token.startsWith('__')&&location.hostname==='127.0.0.1') location.replace('http://127.0.0.1:47832/');
+const icons={plus:'M12 4v16M4 12h16',bolt:'M14 2 4 14h7l-1 8 10-13h-7z',check:'m4 12 5 5L20 6',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6',file:'M5 2h9l5 5v15H5z M14 2v6h5 M9 13h6 M9 17h4',folder:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11H3z M3 10h18',refresh:'M20 10a8.3 8.3 0 1 0-2 8M20 4v6h-6',undo:'m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-2',upload:'M4 15v5h16v-5 M12 15V3 M6 9l6-6 6 6'};
+const icon=k=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
+document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+const descriptions=new Map([['VSTGaugeFramework','在单人歌曲确认页选择生命计量类型和最低评级。'],['VSTScoreHud','自定义演奏时的分数与判定显示。'],['VSTPixelWalk','在探索地图中用方向键进行八向移动。'],['VSTFlowMap','在剧情流程图中按章节定位、缩放节点。'],['VSTSongPanel','单人选歌面板。请先启用血条框架和 Practice+。'],['VSTPractice','单曲练习，支持调整轨道和特效。演奏时按 F2 或 Tab。'],['VSTSettingsPanel','在设置页按 F3 搜索选项，按 F8 切换面板。'],['VSTRandomCourse','在段位选择页按 F6，按难度随机抽取四首歌。']]);
+function art(id){
+ const n=['VSTPractice','VSTSettingsPanel','VSTRandomCourse'].indexOf(id);
+ const [color,bg,symbol]=[
+ ['#ff559a','#39132d','M13 37H18M23 31V43M29 23V51M35 14V60M41 26V48M47 20V54M53 31V43M58 37H61'],
+ ['#56ebff','#072e42','M17 21H27M39 21H57 M17 37H41 M53 37H57 M17 53H23 M35 53H57 M33 16a5 5 0 1 0 .1 0 M47 32a5 5 0 1 0 .1 0 M29 48a5 5 0 1 0 .1 0'],
+ ['#bc94ff','#271649','M15 21H21C33 21 39 53 51 53H59M52 46L59 53 52 60M15 53H21Q27 53 31 45M43 29Q47 21 51 21H59M52 14L59 21 52 28'],
+ ['#8db4ff','#172640','M37 12 60 25 60 49 37 62 14 49 14 25ZM14 25 37 38 60 25 M37 38V62 M25 19 48 32']
+ ][n<0?3:n];
+ return '<svg class="art" aria-hidden="true" viewBox="0 0 74 74" fill="none" stroke="'+color+'"><rect width="74" height="74" fill="'+bg+'" stroke="none"/><g opacity=".16"><path d="M0 11H74M0 24H74M0 37H74M0 50H74M0 63H74M11 0V74M24 0V74M37 0V74M50 0V74M63 0V74"/><circle cx="37" cy="37" r="30"/></g><path stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round" d="'+symbol+'"/></svg>';
+}
+let state,filter='all',busy=false,action='import',next=null;
+const tabs=[...document.querySelectorAll('[data-filter]')];
+function feedback(message='',kind=''){
+ $('feedback').className=kind;$('feedback').textContent=message;
+ if(kind==='error' && $('feedback').getBoundingClientRect().top>innerHeight) $('feedback').scrollIntoView({block:'nearest'});
+}
+function label(node,txt){node.textContent=txt}
+function render(){
+ if(!state)return;
+ const {plan:p,mods}=state;
+ const q=$('query').value.toLowerCase().trim(),list=$('list');
+ list.replaceChildren();
+ for(const t of tabs){
+  const f=t.dataset.filter;
+  t.setAttribute('aria-pressed',filter===f);
+  label(t.querySelector('b'),mods.filter(m=>f==='all'||m[f]).length);
+ }
+ mods.forEach((m,i)=>{
+  if((filter!=='all'&&!m[filter])||![m.id,m.title,m.author].join(' ').toLowerCase().includes(q))return;
+  const row=document.createElement('article');row.className='row'+(m.enabled?' on':'');row.dataset.index=i;
+  row.innerHTML='<div class="order"><button class="up">'+icon('up')+'</button>'+String(i+1).padStart(2,'0')+'<button class="down">'+icon('down')+'</button></div>'+art(m.id)+'<div class="info"><h2></h2><div class="desc"></div><div class="meta"></div></div><button class="switch" role="switch"></button>';
+  const el=s=>row.querySelector(s);
+  label(el('h2'),m.title);
+  if(m.version&&m.version!=='未知'){const ver=document.createElement('span');label(ver,'v'+m.version);el('h2').append(ver)}
+  const invalid=m.blocked||!m.valid;
+  const reason=[...m.errors,...m.warnings].join(' · ');
+  label(el('.desc'),reason||descriptions.get(m.id.replace(/^\d+-/,""))||m.id);
+  if(invalid)el('.desc').classList.add('error');
+  label(el('.meta'),m.kind+' · '+m.code_count+' 个脚本 · '+m.patch_count+' 个补丁');
+  if(m.installed){const badge=document.createElement('span');badge.className='live';label(badge,m.enabled?'已安装':'待移除');el('.meta').append(badge)}
+  for(const [dir,delta] of [['up',-1],['down',1]]){
+   const b=el('.'+dir);b.disabled=i+delta<0||i+delta>=mods.length;
+   b.title=(delta<0?'上移 ':'下移 ')+m.title;b.setAttribute('aria-label',b.title);
+   b.onclick=()=>call('move',{id:m.id,delta},null,[m.id,dir]);
+  }
+  const toggle=el('.switch');toggle.disabled=invalid&&!m.enabled;toggle.setAttribute('aria-checked',m.enabled);
+  toggle.setAttribute('aria-label',(m.enabled?'停用 ':'启用 ')+m.title);
+  toggle.onclick=()=>call('toggle',{id:m.id,enabled:!m.enabled},null,[m.id,'switch']);
+  list.append(row);
+ });
+ if(!list.children.length){
+  list.innerHTML='<div class="empty"><p></p><button></button></div>';const reset=list.querySelector('button');
+  label(list.querySelector('p'),!mods.length?'还没有 Mod':q?'没找到匹配的 Mod':filter==='enabled'?'还没有启用 Mod':'本管理器尚未安装 Mod');
+  label(reset,mods.length?'显示全部':'导入 ZIP'); reset.onclick=()=>{if(!mods.length)return pick('import');clearFilter();render();$('query').focus()};
+ }
+ label($('location'),p.game_dir.replaceAll('\\','\\\u200b'));label($('size'),p.data_size?(p.data_size/1e9).toFixed(2)+' GB':'未找到');
+ label($('selected'),p.enabled_mods.length+' / '+mods.length);label($('installed'),p.installed.length);
+ const hint=$('hint'),none=!p.enabled_mods.length;
+ hint.className=(!p.ready&&p.backend_error!=='尚未启用 Mod')?'error':'';
+ label(hint,hint.className?p.backend_error:none?(p.has_backup?'要移除全部 Mod，请还原到安装前。':'启用想安装的 Mod，或直接快速安装 ZIP。'):p.previous_base?'继续使用旧备份重新生成，保留首次安装前的文件。':p.legacy?'检测到旧版备份。安装前可确认使用哪个文件。':'先生成并验证新文件，再替换游戏文件。');
+ $('apply').disabled=!p.ready;
+ $('restore').disabled=!p.has_backup;
+}
+function clearFilter(){filter='all';$('query').value=''}
+async function request(route,body={},file=null){
+ const res=await fetch('/api/'+route,{method:'POST',headers:{'X-VST':token,'X-Base':body.legacy?'legacy':'current','Content-Type':file?'application/zip':'application/json'},body:file||JSON.stringify(body)});
+ const data=await res.json();if(!data.ok)throw new Error(data.error);return data;
+}
+async function call(route,body={},file=null,focus=null){
+ if(busy)return;
+ busy=true;
+ const slow=['quick','install','restore'].includes(route);
+ const title=route==='restore'?'正在还原…':slow?'正在编译和校验 data.win…':route==='import'?'正在导入…':'';
+ feedback(title,slow?'working':'');
+ const main=document.querySelector('main'),nav=document.querySelector('header');
+ main.inert=nav.inert=true;main.setAttribute('aria-busy','true');
+ if(slow)$('feedback').scrollIntoView({block:'nearest'});
+ try{
+  state=await request(route,body,file);
+  if(state.imported)clearFilter();
+  render();
+  const r=state.result;
+  if(r?.restored)feedback('已还原安装前的 data.win。');
+  else if(r)feedback((r.cached?'配置相同，已跳过写入。':'已安装 '+r.mods.length+' 个 Mod，共应用 '+r.patches+' 个补丁。')+' 用时 '+r.elapsed_seconds.toFixed(2)+' 秒。');
+  else if(route==='import')feedback('已加入库，共 '+state.imported.length+' 个 Mod。');
+  else if(route==='state'&&body.refresh)feedback('已重新扫描 Mod 文件夹。');
+  else feedback();
+ }catch(err){
+  try{state=await request('state');render()}catch{}
+  feedback(err.message==='Failed to fetch'?'本地服务未连接，请重新运行管理器。':err.message,'error');
+ }finally{
+  busy=false;main.inert=nav.inert=false;main.removeAttribute('aria-busy');
+  if(focus&&state){
+   const i=state.mods.findIndex(m=>m.id===focus[0]);
+   const row=document.querySelector('article[data-index="'+i+'"]');
+   (row?.querySelector('.'+focus[1]+':enabled')||row?.querySelector('.switch')||$('query')).focus({preventScroll:true});
+  }
+ }
+}
+function ask(title,message,button,fn,alternative,alternativeLabel='使用当前文件'){
+ label($('ask'),title); label($('why'),message);label($('confirm'),button);
+ next=fn;
+ $('alt')?.remove();
+ if(alternative){
+  const alt=document.createElement('button');alt.id='alt';label(alt,alternativeLabel);
+  alt.onclick=()=>{$('modal').close();alternative()};$('confirm').before(alt);
+ }
+ $('modal').showModal();
+}
+$('cancel').onclick=()=>$('modal').close();
+$('confirm').onclick=()=>{$('modal').close();next()};
+function apply(file=null){
+ if(!state||busy)return;
+ const p=state.plan,route=file?'quick':'install',run=legacy=>call(route,{legacy},file);
+ const intro=file?'将导入并启用 '+file.name+'，与已启用的 Mod 一起写入游戏。\n\n':'';
+ if(p.legacy&&!p.previous_base)return ask('选择编译底包',intro+'建议用 backup\\data.win 重新生成。当前文件会单独保留，旧 Mod 不会自动合并，可随时还原。\n\n使用当前文件时，脚本不匹配会停止安装。','使用旧备份并安装',()=>run(true),()=>run(false));
+ if(file)return ask('快速安装 ZIP',intro+'只安装来自可信来源的 Mod。','确认安装',()=>run(p.previous_base));
+ run(p.previous_base);
+}
+$('restore').onclick=()=>ask('还原安装前的游戏文件','本管理器安装的 Mod 将全部停用。Mod 库和导入的文件会保留。','确认还原',()=>call('restore',{confirm:true}));
+function pick(type){action=type;$('zip').value='';$('zip').click()}
+function upload(files,type){
+ if(!files.length)return;
+ if(files.length!==1||!files[0].name.toLowerCase().endsWith('.zip'))return feedback('请一次选择一个 ZIP 文件。','error');
+ if(files[0].size>256*1024**2)return feedback('ZIP 不能超过 256 MiB。','error');
+ type==='quick'?apply(files[0]):call('import',{},files[0]);
+}
+$('zip').onchange=e=>upload(e.target.files,action);
+$('quick').onclick=()=>pick('quick');
+$('import').onclick=$('drop').onclick=()=>pick('import');
+$('query').oninput=render;tabs.forEach(t=>t.onclick=()=>{filter=t.dataset.filter;render()});
+$('folder').onclick=()=>call('open-folder');
+$('refresh').onclick=()=>call('state',{refresh:true});
+$('apply').onclick=()=>apply();
+const lib=document.querySelector('.library');
+document.addEventListener('dragover',e=>{e.preventDefault();if(!busy)lib.classList.add('over')});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)lib.classList.remove('over')});
+document.addEventListener('drop',e=>{e.preventDefault();lib.classList.remove('over');if(!busy&&!$('modal').open)upload(e.dataTransfer.files,'import')});
+setInterval(()=>request('pulse').catch(()=>{}),45000);
+call('state');
+</script></body></html>
