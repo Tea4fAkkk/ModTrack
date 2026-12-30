@@ -1,5 +1,7 @@
 # ModTrack
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 轻量、快速、离线可用的 *vivid/stasis* PC 版 Mod 管理器。  
 无需安装 .NET 或 UndertaleModTool，解压即用。
 
@@ -71,9 +73,9 @@ py -3 tools\build_modtrack.py
 
 ## 许可协议 / License
 
-本项目采用 **MIT-NC（MIT Non-Commercial）** 许可协议，详见 [LICENSE](LICENSE)：
+本项目采用 **[MITNC-1.1（MIT + No Capture License）](LICENSE)** 许可协议（`SPDX-License-Identifier: LicenseRef-MITNC-1.1`）：
 
-- 允许自由使用、复制、修改、合并与二次分发（需保留版权与许可声明）；
-- **禁止任何形式的商业用途**（未经作者书面授权，不得用于售卖、付费打包、商业捆绑或其他营利性用途）。
+- 对非排除对象提供 MIT 风格的自由使用、修改、分发与商用权限（需保留版权及完整协议声明）；
+- 保留全部文本与数据挖掘（TDM）权利，禁止存在不对称研究限制或 VIP 封锁行为的排除 AI 实体及其受控集团抓取、训练或使用（详见 [LICENSE](LICENSE) 与 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。
 
 > 免责声明：本项目为社区工具，与 *vivid/stasis* 官方及 Hajimeli / Team Vividstasis 无隶属关系。请支持正版游戏。
