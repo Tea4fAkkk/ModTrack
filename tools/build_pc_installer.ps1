@@ -33,8 +33,6 @@ raise SystemExit(subprocess.call([root/"bin/x86_64-w64-mingw32-clang.exe","-rtli
   @('@echo off','py -3 -B "%~dp0link.py" %*') | Set-Content "$b\llvm-link.cmd" -Encoding ascii
   & $rust --edition=2021 -C "linker=$b\llvm-link.cmd" -C opt-level=3 -C strip=symbols -C panic=abort "$out\mod_manager_rust\src\pc_form.rs" -o "$b\vst_pc_form.exe"
   Test-BuildExit
-  & $rust --edition=2021 -C "linker=$b\llvm-link.cmd" -C opt-level=3 -C strip=symbols -C panic=abort "$out\mod_manager_rust\src\pc_launcher.rs" -o "$b\VividModManager.exe"
-  Test-BuildExit
   @'
 import os
 from pathlib import Path
@@ -59,7 +57,7 @@ Path('pc_functions.inc').write_text(''.join('"'+i+'",\n' for i in sorted(names&v
   Test-BuildExit
   & "$b\vst_mod_cli_pc.exe" selftest
   Test-BuildExit
-  foreach ($exe in 'VividModManager.exe','vst_pc_form.exe','vst_mod_cli_pc.exe') {
+  foreach ($exe in 'vst_pc_form.exe','vst_mod_cli_pc.exe') {
     Copy-Item -LiteralPath "$b\$exe" -Destination "$out\$exe" -Force
     Get-FileHash "$out\$exe"
   }

@@ -1,13 +1,10 @@
 """Portable checks plus opt-in full Windows integration on disposable files."""
-import http.client
-from contextlib import closing
 import json
 import os
 from pathlib import Path
 import shutil
 import sys
 import tempfile
-import threading
 import unittest
 import zipfile
 
@@ -16,7 +13,7 @@ if __package__:
     from . import pc_test_archives as archive
 else:
     import pc_test_archives as archive
-import mod_manager_web as app
+from mod_manager import ModManager
 import pc_install as pc
 
 
@@ -25,8 +22,8 @@ class PCInstaller(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)
-        self.manager = app.ModManager(state_path=self.dir / "pc.json",
-                                      game_dir=self.dir, library_dir=self.dir / "Mods")
+        self.manager = ModManager(state_path=self.dir / "pc.json",
+                                  game_dir=self.dir, library_dir=self.dir / "Mods")
         self.manager.data_win.write_bytes(b"not a game")
         self.original = pc.stamp(self.manager.data_win)
 
@@ -55,7 +52,7 @@ class PCInstaller(unittest.TestCase):
         plan = self.manager.dry_run_build()
         self.assertFalse(plan["ready"])
         self.assertIn("不支持", plan["backend_error"])
-        self.assertTrue(app.serialise(self.manager)["mods"][0]["blocked"])
+        self.assertTrue(pc.unsupported_reason(self.manager.scan()[0]))
 
     def test_order_warning_in_numbered_package(self):
         for name in ("11-VSTRandomCourse", "04-VSTPractice"):
@@ -80,26 +77,6 @@ class PCInstaller(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 self.manager.import_zip(self.archive(name))
         self.assertEqual(self.manager.scan(), [])
-
-    def test_local_http_requires_both_origin_and_token(self):
-        with app.server_for(self.manager) as server:
-            thread=threading.Thread(target=server.serve_forever,daemon=True)
-            thread.start()
-            try:
-                def send(route, origin, token):
-                    with closing(http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)) as conn:
-                        conn.request("POST",route,b"{}",headers={"Origin":origin,"X-VST":token})
-                        r=conn.getresponse()
-                        return r.status, json.loads(r.read())
-                own="http://"+server.address
-                self.assertEqual(send("/api/install",own,"")[0],403)
-                self.assertEqual(send("/api/install","http://example.org",server.token)[0],403)
-                self.assertEqual(send("/api/state",own,server.token)[0],200)
-                self.assertEqual(send("/api/restore",own,server.token)[0],400)
-            finally:
-                server.shutdown()
-                thread.join(timeout=2)
-        self.assertEqual(pc.stamp(self.manager.data_win),self.original)
 
     def test_external_paths_and_known_plugins(self):
         import pc_assets as a

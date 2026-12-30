@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
-import mod_manager_web
+import mod_manager
 import pc_install as pc
 
 
@@ -42,14 +42,8 @@ class EmptyLibrary(unittest.TestCase):
         self.assertEqual([(i.title,i.enabled) for i in ui.items],[("Beta",True),("Alpha",False)])
         self.assertEqual(m.state_path.read_bytes(),before)
 
-    def test_legacy_entry_starts_empty(self):
-        with patch.object(mod_manager_web, "HOME", self.home):
-            manager=mod_manager_web.open_manager()
-            self.assertEqual(manager.scan(),[])
-            self.assertFalse(manager.state_path.exists())
-
     def test_build_inputs_exclude_mod_payloads(self):
-        for file in ("modtrack.py","build_modtrack.py","mod_manager_web.py","mod_manager_html/index.html"):
+        for file in ("modtrack.py","build_modtrack.py"):
             text=(TOOLS/file).read_text("utf8")
             for token in ("collection.zip","release137-mods","VST-ElevenMods","本机合集","/api/collection"):
                 self.assertNotIn(token,text)
@@ -66,8 +60,8 @@ class EmptyLibrary(unittest.TestCase):
         self.assertFalse(list(pc._signature_matches(keys,["04-VSTPractice"])))
 
     def test_render_does_not_hash_game_or_backup(self):
-        m=mod_manager_web.ModManager(game_dir=self.home,library_dir=self.home/"Mods",
-                                     state_path=self.home/"state.json")
+        m=mod_manager.ModManager(game_dir=self.home,library_dir=self.home/"Mods",
+                                 state_path=self.home/"state.json")
         (self.home/"backup").mkdir()
         for f in (m.data_win,self.home/"backup"/"data.win"):
             f.write_bytes(b"FORM\x04\x00\x00\x00game")
