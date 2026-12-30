@@ -277,6 +277,22 @@ def form_header(path):
     except (OSError, ValueError):
         return False
 
+def read_game_version(game_dir):
+    """Read vivid/stasis's local `ver` file (e.g. '6.2.2.2 [F3D3B703]') if present."""
+    if not game_dir:
+        return ""
+    try:
+        p = Path(game_dir) / "ver"
+        if not p.is_file() or p.stat().st_size > 4096:
+            return ""
+        for line in p.read_text("utf-8", errors="replace").splitlines():
+            s = line.strip()
+            if s:
+                return s[:64]
+    except OSError:
+        pass
+    return ""
+
 def inspect_data_win(path, *, full=False, fresh=True, game_dir=None, receipt_path=None,
                      backup_path=None):
     """Return a conservative state for a user's data.win.
@@ -287,8 +303,10 @@ def inspect_data_win(path, *, full=False, fresh=True, game_dir=None, receipt_pat
     receipt, or a user-confirmed per-install baseline are trusted.
     """
     path = Path(path)
+    gdir = Path(game_dir) if game_dir is not None else path.parent
     info = {"path": str(path), "exists": path.is_file(), "status": "missing",
             "form_ok": False, "size": 0, "stamp": None, "full_sha256": "",
+            "game_version": read_game_version(gdir),
             "known_profile": None, "external_markers": [], "reason": "未找到 data.win"}
     if not path.is_file():
         return info
@@ -753,6 +771,7 @@ def preflight(m,infos=None):
                 installed=rec.get("mods",[]), has_backup=bool(rec), legacy=legacy_available,
                 previous_base=rec.get("legacy",False), data_state=data_info["status"],
                 data_reason=data_info["reason"], data_sha256=data_info.get("full_sha256", ""),
+                game_version=data_info.get("game_version", ""),
                 stale_receipt=bool(data_info.get("stale_receipt")),
                 known_clean_current=bool(data_info.get("known_clean_current")),
                 legacy_info=legacy_info, requires_legacy=data_needs_baseline and legacy_available,
@@ -1132,8 +1151,19 @@ def install(m,*,use_legacy_base=False):
         updated=prefix
         if has_prefix_work:
             before=code_map(prefix)
-            missing=set(sources)-before.keys()
-            if missing: raise ValueError("找不到脚本 "+next(iter(missing)))
+            missing=sorted(set(sources)-before.keys())
+            if missing:
+                missing_set=set(missing)
+                culprits=sorted({x.title for x in mods if any(p.entry in missing_set for p in x.patch_entries)})
+                ver_str=read_game_version(m.game_dir)
+                sample="、".join(missing[:3])+(f" 等共 {len(missing)} 个" if len(missing)>3 else "")
+                who=f"（由 {'、'.join(culprits[:4])} 使用）" if culprits else ""
+                ver_hint=f"当前目录游戏版本为「{ver_str}」；" if ver_str else ""
+                raise ValueError(
+                    f"data.win 中缺少补丁目标脚本：{sample}{who}。\n\n"
+                    f"{ver_hint}ModTrack 内置脚本库及当前 Mod 适配 Steam 6.2.2.2 正版干净底包（约 2.61 GiB）。"
+                    f"如果使用的是旧版（如 6.2.0/6.2.1）或其他修改过的底包，请先在 Steam 更新至 6.2.2.2 并验证游戏文件完整后再安装。"
+                )
             for entry in targets-before.keys():
                 if not entry.startswith("gml_GlobalScript_") and not re.fullmatch(r"gml_Object_\w+_(?:"+"|".join(EVENT_TYPE_MAP)+r")_\d+",entry):
                     raise ValueError("无法绑定新事件或单独的函数 "+entry)

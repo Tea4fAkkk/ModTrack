@@ -356,6 +356,47 @@ class ModTrackAuditFixes(unittest.TestCase):
                                     receipt_path=pc.receipt(self.m), backup_path=self.m.backup_data_win)
         self.assertEqual(after["status"], "known_clean")
 
+    def test_game_version_detection_and_missing_script_message(self):
+        (self.m.game_dir / "ver").write_text("6.2.0.1 [OLDVER]\n", encoding="utf-8")
+        self.m.data_win.write_bytes(make_form(b"oldver" * 2048))
+        pc.confirm_baseline(self.m)
+        plan = pc.preflight(self.m, [])
+        self.assertEqual(plan["game_version"], "6.2.0.1 [OLDVER]")
+
+        # Create a mod targeting gml_Object_o_note_particlesystem_Draw_0
+        mod_dir = self.m.library_dir / "04-VSTPractice"
+        mod_dir.mkdir(parents=True)
+        (mod_dir / "mod.json").write_text(json.dumps({
+            "id": "04-VSTPractice", "name": "Practice+", "version": "1.2.6", "kind": "code",
+        }), encoding="utf-8")
+        (mod_dir / "codepatches.json").write_text(json.dumps([{
+            "Entry": "gml_Object_o_note_particlesystem_Draw_0",
+            "Type": 2,
+            "Value": "var x = 1;",
+        }]), encoding="utf-8")
+        self.m.scan()
+        self.m.set_enabled("04-VSTPractice", True)
+        # Mock FORM split / media / code_map so install hits the missing-script diagnostic cleanly
+        fake_form = self.m.game_dir.parent / "vst_pc_form.exe"
+        fake_cli = self.m.game_dir.parent / "vst_mod_cli_pc.exe"
+        fake_form.write_bytes(b"MZ")
+        fake_cli.write_bytes(b"MZ")
+        self.m.cli_path = fake_cli
+        with patch.object(pc, "FORM", fake_form), \
+             patch.object(pc, "check_game_closed"), \
+             patch.object(pc, "run", side_effect=lambda cmd, cwd=None: Path(cmd[3]).write_bytes(make_form(b"p" * 64)) if len(cmd) >= 4 and cmd[1] == "split" else ""), \
+             patch.object(pc.assets, "media_counts", return_value=(0, 0)), \
+             patch.object(pc.assets, "plan_media_additions", return_value={"inplace_images": {}, "inplace_sounds": {}, "appended_txtrs": [], "appended_audos": [], "per_mod_fonts": {}, "per_mod_sprites": {}, "per_mod_audios": {}, "digest": "d"}), \
+             patch.object(pc, "prepare", return_value=(["mod0"], 1, {"gml_Object_o_note_particlesystem_Draw_0": "exit;"}, set(), "k")), \
+             patch.object(pc, "code_map", return_value={"gml_Object_other_Create_0": (100, 4)}):
+            with self.assertRaises(ValueError) as ctx:
+                pc.install(self.m)
+        msg = str(ctx.exception)
+        self.assertIn("gml_Object_o_note_particlesystem_Draw_0", msg)
+        self.assertIn("Practice+", msg)
+        self.assertIn("6.2.0.1 [OLDVER]", msg)
+        self.assertIn("6.2.2.2", msg)
+
 
 if __name__ == "__main__":
     unittest.main()

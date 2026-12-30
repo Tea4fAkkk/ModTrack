@@ -384,8 +384,13 @@ class Workbench:
                 "unknown_baseline":"未识别，可能有外部 Mod", "external_modified":"检测到外部修改/版本变化",
                 "invalid":"文件格式无效", "missing":"未找到 data.win"}
         state=labels.get(p.get("data_state"),p.get("data_state","未知状态"))
+        ver=p.get("game_version") or ""
         digest=(p.get("data_sha256") or "")[:16]
-        self.target.configure(text=str(self.m.data_win)+"   ·   "+fmt(p["data_size"])+"   ·   "+state+("   ·   "+digest if digest else ""))
+        parts=[str(self.m.data_win), fmt(p["data_size"])]
+        if ver: parts.append(ver)
+        parts.append(state)
+        if digest: parts.append(digest)
+        self.target.configure(text="   ·   ".join(parts))
         self.baseline_btn.active(p.get("data_state") in ("unknown_baseline","external_modified") and not p.get("has_backup"))
         self.apply_btn.active(p["ready"]);self.restore_btn.active(p["has_backup"])
         self.disable_all_btn.active(bool(self.enabled))
@@ -607,7 +612,14 @@ class Workbench:
                 "若游戏刚刚经过 Steam 更新，确认后会以当前新版本的 data.win 作为新的干净底包基准。\n"
                 "ModTrack 会记录完整 SHA-256，不会自动删除或合并其他管理器的文件。"
             )
-        ok=messagebox.askokcancel("确认干净底包",prompt,parent=self.root)
+        ver=self.plan.get("game_version") or ""
+        ver_warn=""
+        if ver and not ver.startswith("6.2.2.2"):
+            ver_warn=(
+                f"⚠ 注意：检测到当前目录游戏版本为「{ver}」，而 ModTrack 内置脚本库适配 Steam 6.2.2.2。\n"
+                "非 6.2.2.2 底包安装代码补丁 Mod 可能会因脚本不匹配而报错或异常，建议先在 Steam 更新至 6.2.2.2。\n\n"
+            )
+        ok=messagebox.askokcancel("确认干净底包",ver_warn+prompt,parent=self.root)
         if ok:self.work("记录干净底包指纹",self.m.confirm_baseline,False)
     def audit_data(self):
         if self.busy:return
@@ -773,7 +785,7 @@ def main():
                     assert pc.FORM.is_file() and m.cli_path.is_file()
                     pc.run([m.cli_path,"selftest"])
                     assert pc.pc_source("gml_GlobalScript_define_options")
-                    log={"items":len(app.items),"enabled":len(app.enabled),"frozen":FROZEN,"version":"1.0.0-rc9","initial_items":0}
+                    log={"items":len(app.items),"enabled":len(app.enabled),"frozen":FROZEN,"version":"1.0.0-rc9.1","initial_items":0}
                     if "--preview" in sys.argv:
                         from PIL import ImageGrab
                         root.update()
