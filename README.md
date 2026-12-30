@@ -1,84 +1,79 @@
 # ModTrack
 
-轻量、快速、离线优先的 Windows *vivid/stasis* Mod 管理器。  
-A lightweight, fast, offline-first Windows mod manager for *vivid/stasis*.
+轻量、快速、离线可用的 *vivid/stasis* PC 版 Mod 管理器。  
+无需安装 .NET 或 UndertaleModTool，解压即用。
 
 ---
 
-## 核心特性 / Features
+## 玩家快速上手（3 步）
 
-- **原生 C++17 GML 编译器与 FORM 补丁器** (`native/vst_mod_core/`)
-  - 无 .NET / UndertaleModTool 运行时依赖，完整覆盖 GM 2024.14 语义（990 个官方常量、2,984 个内置函数、180 个内置变量、18 个引擎数组、原生 `[array] Pop.v.v`、构造函数继承 `@@CopyStatic@@`、`@@SetStatic@@`、`with` 早返回栈平衡、`try/catch/finally` 栈展开、函数提升与嵌套局部函数、`globalvar`、跨脚本 `enum` 等）。
-  - 结构化补丁命中/缺失诊断提示，避免静默漏打补丁。
-- **完整 VSML 生态兼容** (`tools/pc_assets.py`, `tools/pc_install.py`)
-  - 支持 `codepatches.json`、`codes/`（区分大小写冲突检测）、`objects/`、`shaders/`（含 HLSL11 二进制）、`fonts/`（PNG + `glyphs_*.csv`）、`excel/*.xlsx`、`sprites/` / `background/`（支持替换与新增/尺寸扩展）、`audios/`（支持替换与新增）及 `raw/` 外部资源。
-- **极速增量安装与原子事务** (`tools/pc_transaction.py`, `tools/mod_manager_rust/src/pc_form.rs`)
-  - Rust 原生处理 `data.win` 尾段媒体区块；尾部资源未变时仅重写前缀代码区实现秒级增量切换。
-  - 完整 SHA-256 底包核对、后台指纹缓存、外部修改/Steam 更新自动识别、原子提交与崩溃自动恢复、一键无损还原原版。
-- **原生轻量桌面端** (`tools/modtrack.py`)
-  - 纯 Tkinter + TkinterDnD 原生界面，无内置浏览器或本地监听端口，支持拖入 ZIP、一键快速安装、拖拽排序、`data.win` 审计与一键详情诊断；精简打包体积仅 ~34 MiB（ZIP 约 15 MiB）。
+> **前提**：请确保 Steam 版 *vivid/stasis* 已更新至 **6.2.2.2** 且为干净底包（如果不确定，先在 Steam 右键游戏 → 属性 → 已安装文件 → **验证游戏文件的完整性**）。
+
+1. 前往右侧 **[Releases](https://github.com/Tea4fAkkk/ModTrack/releases)** 下载最新版 `ModTrack-*-win64.zip`，解压到任意英文或中文目录，双击 **`ModTrack.exe`**。
+2. 将 Mod 的 `.zip` 压缩包直接拖进窗口（或点击 **导入 ZIP** / **快速安装**），勾选想启用的 Mod，支持直接拖动调整加载顺序。
+3. 关闭游戏，点击右下角 **应用更改** 完成安装。想恢复原版时，点击 **还原游戏** 即可一键无损还原。
 
 ---
 
-## 目录结构 / Repository Layout
+## 主要特点
 
-```text
-ModTrack/
-├── native/vst_mod_core/          # Pure C++17 GM 2024.14 GML compiler & FORM patcher
-├── tools/
-│   ├── modtrack.py               # Standalone Tkinter desktop UI
-│   ├── mod_manager.py            # Mod library scanner, ZIP importer, conflict & order manager
-│   ├── pc_install.py             # Full/delta data.win builder, baseline verifier & auditor
-│   ├── pc_assets.py              # VSML & ModTrack asset compiler (sprites/audio/fonts/shaders/xlsx/raw)
-│   ├── pc_transaction.py         # Atomic staged commits & crash recovery
-│   ├── mod_manager_rust/         # Rust FORM media-tail utility (vst_pc_form)
-│   ├── build_pc_installer.ps1    # Build native C++ & Rust binaries
-│   └── build_modtrack.py         # Build slim frozen Windows package via PyInstaller
-└── tests/                        # Unit & regression tests
-```
+- **轻量极速**：解压约 34 MB；底层由原生 C++17 编译器与 Rust 补丁器驱动，日常增删或开关 Mod 秒级增量完成。
+- **全面兼容**：支持主流 VSML 与 ModTrack 格式的 Mod（代码补丁、脚本、对象、Shader、贴图、音频、字体、Excel 文本表与 `raw/` 外部资源）。
+- **安全可还原**：自动核对游戏版本与 SHA-256 指纹，拒绝误覆写陌生/已被外部修改的 `data.win`；支持原子写入、崩溃自动恢复与一键还原干净原版。
+- **纯粹离线**：原生桌面界面，不内置浏览器壳、不监听本地端口、不上传用户数据。
 
 ---
 
-## 构建与测试 / Build & Test
+## 常见问题
 
-### 1. 运行单元测试 / Run Unit Tests
+- **提示「未识别，可能有外部 Mod」怎么办？**  
+  先在 Steam 验证游戏文件完整性；确认是干净原版后点击 **确认干净底包** 即可。
+- **提示「data.win 中缺少补丁目标脚本」怎么办？**  
+  说明当前游戏目录不是 Steam **6.2.2.2**（例如旧版 6.2.0 / 6.2.1 或已打过其他不兼容补丁）。请在 Steam 更新至 6.2.2.2 并验证文件完整后重试。
+- **卸载其他 Mod 管理器后无法直接安装怎么办？**  
+  若之前用 ModTrack 安装过且后来在外部还原了游戏，点击 **确认干净底包** 即可清理旧记录并以当前原版重新建立基准。
 
-需要 Python 3.10+（推荐 3.12）及 `Pillow`、`tkinterdnd2`：
+---
+
+## 开发者构建指南
+
+本仓库为纯源码仓库，**不包含** *vivid/stasis* 的任何游戏资源或原版脚本。
+
+### 运行单元测试（Python 3.10+）
 
 ```powershell
 py -3 -m unittest discover -s tests -p "test_*mod*.py" -v
 py -3 -m unittest discover -s tests -p "test_pc_*.py" -v
 ```
 
-### 2. 编译原生组件 / Build Native Binaries
+### 编译原生组件（C++17 + Rust）
 
-需要 LLVM-MinGW (`clang++` / `clang`)、Rust (`rustc`)、zlib 源码与 GameMaker runtime（用于提取函数表）：
+需要 LLVM-MinGW、Rust (`rustc`)、zlib 源码与 GameMaker 2024.14 runtime：
 
 ```powershell
 .\tools\build_pc_installer.ps1 `
-  -Llvm "<path-to-llvm-mingw>" `
-  -Zlib "<path-to-zlib-src>" `
-  -Runtime "<path-to-gm-runtime-2024.14>"
+  -Llvm "<llvm-mingw-dir>" `
+  -Zlib "<zlib-src-dir>" `
+  -Runtime "<gm-runtime-dir>"
 ```
 
-编译产物会输出到 `tools/vst_mod_cli_pc.exe` 与 `tools/vst_pc_form.exe` 并自动运行 `vst_mod_cli_pc.exe selftest`。
+### 打包独立桌面版
 
-### 3. 打包桌面端 / Build Frozen Desktop App
-
-准备你本地从正版游戏提取的原始 GML 脚本目录（`en_gml/`，本仓库不包含任何游戏本体资源），设置环境变量后执行：
+准备本地从正版游戏提取的原始脚本目录（`en_gml/`）：
 
 ```powershell
-$env:MODTRACK_GML_DIR = "<path-to-extracted-en_gml>"
+$env:MODTRACK_GML_DIR = "<extracted-en_gml-dir>"
 $env:MODTRACK_DEST    = "<output-dir>"
 py -3 tools\build_modtrack.py
 ```
 
 ---
 
-## 免责声明 / Disclaimer
+## 许可协议 / License
 
-本仓库仅包含 Mod 管理器与编译器源码，**不包含** *vivid/stasis* 的任何游戏资源、原版脚本或二进制数据文件。用户需拥有正版游戏并自行对本地文件进行操作。
+本项目采用 **MIT-NC（MIT Non-Commercial）** 许可协议，详见 [LICENSE](LICENSE)：
 
-## License
+- 允许自由使用、复制、修改、合并与二次分发（需保留版权与许可声明）；
+- **禁止任何形式的商业用途**（未经作者书面授权，不得用于售卖、付费打包、商业捆绑或其他营利性用途）。
 
-[MIT](LICENSE)
+> 免责声明：本项目为社区工具，与 *vivid/stasis* 官方及 Hajimeli / Team Vividstasis 无隶属关系。请支持正版游戏。
