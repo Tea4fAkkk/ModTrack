@@ -1674,7 +1674,13 @@ ModBuildReport build_patched_wad(const PatchBuildRequest& req) {
         // Intern all referenced strings and code/var/func names
         intern_string(blob.root_name);
         for (const auto& ch : blob.children) intern_string(ch.name);
-        for (const auto& sr : blob.str_refs) intern_string(sr.value);
+        for (auto& sr : blob.str_refs) {
+            if (!string_replacements.empty()) {
+                auto rit = string_replacements.find(sr.value);
+                if (rit != string_replacements.end()) sr.value = rit->second;
+            }
+            intern_string(sr.value);
+        }
         for (const auto& vr : blob.var_refs) intern_string(vr.name);
         for (const auto& fr : blob.func_refs) intern_string(fr.name);
         compiled_blobs.push_back(std::move(blob));

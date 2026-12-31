@@ -6,21 +6,21 @@ tools=Path(__file__).resolve().parent
 root=tools.parents[1]
 stage=Path(os.environ["TEMP"])/"modtrack-desktop-build"
 stage.mkdir(parents=True,exist_ok=True)
-dest=Path(os.environ.get("MODTRACK_DEST", str(root/"releases"/"ModTrack"/"1.0.0-rc9.3")))
+dest=Path(os.environ.get("MODTRACK_DEST", str(root/"releases"/"ModTrack"/"1.0.0-rc9.4")))
 dist=dest/"ModTrack"
-if dist.exists() and any(p.name not in {"_internal","ModTrack.exe","Licenses","README.md"} for p in dist.iterdir()):raise RuntimeError("璇锋洿鎹㈡瀯寤虹洰褰曪紝淇濈暀鐜版湁 Mod 搴?)
+if dist.exists() and any(p.name not in {"_internal","ModTrack.exe","Licenses","README.md"} for p in dist.iterdir()):raise RuntimeError("鐠囬攱娲块幑銏＄€铏规窗瑜版洩绱濇穱婵堟殌閻滅増婀?Mod 鎼?)
 # Include all original PC scripts from en_gml so third-party code-patch mods
 # can target any script in the game, not only a fixed subset.  Validate that
 # the core baseline targets are all present.
 required_targets=(tools/"pc_source_targets.txt").read_text("ascii").splitlines()
 if not required_targets or len(required_targets)!=len(set(required_targets)):
-    raise ValueError("鍘熷 PC 鑴氭湰绱㈠紩涓虹┖鎴栨湁閲嶅椤?)
+    raise ValueError("閸樼喎顫?PC 閼存碍婀扮槐銏犵穿娑撹櫣鈹栭幋鏍ㄦ箒闁插秴顦叉い?)
 gml_dir=Path(os.environ.get("MODTRACK_GML_DIR", str(root/"en_gml")))
 all_scripts=sorted(p for p in gml_dir.glob("gml_*.gml") if p.is_file() and re.fullmatch(r"gml_[a-zA-Z0-9_]+\.gml", p.name))
 available_names={p.name for p in all_scripts}
 missing_required=[name for name in required_targets if name not in available_names]
 if missing_required:
-    raise ValueError("en_gml 缂哄皯蹇呴渶鐨?PC 鑴氭湰: "+", ".join(missing_required[:10]))
+    raise ValueError("en_gml 缂傚搫鐨箛鍛存付閻?PC 閼存碍婀? "+", ".join(missing_required[:10]))
 with zipfile.ZipFile(stage/"pc_sources.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for script in all_scripts:
         z.write(script,script.name)
@@ -58,7 +58,7 @@ import tkinterdnd2
 tkdnd=Path(tkinterdnd2.__file__).resolve().parent/"tkdnd"/"win-x64"
 lib=Path(sysconfig.get_paths()["purelib"])
 if not tkdnd.is_dir():
-    raise RuntimeError("缂哄皯 tkinterdnd2 鐨?Windows 鍘熺敓缁勪欢")
+    raise RuntimeError("缂傚搫鐨?tkinterdnd2 閻?Windows 閸樼喓鏁撶紒鍕")
 EXCLUDE_MODULES=(
     # Heavy third-party packages accidentally pulled in via Pillow/env hooks
     "numpy","scipy","pandas","matplotlib","cv2","torch","IPython","jupyter",

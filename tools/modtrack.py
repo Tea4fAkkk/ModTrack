@@ -790,7 +790,7 @@ def main():
                     assert pc.FORM.is_file() and m.cli_path.is_file()
                     pc.run([m.cli_path,"selftest"])
                     assert pc.pc_source("gml_GlobalScript_define_options")
-                    log={"items":len(app.items),"enabled":len(app.enabled),"frozen":FROZEN,"version":"1.0.0-rc9.3","initial_items":0}
+                    log={"items":len(app.items),"enabled":len(app.enabled),"frozen":FROZEN,"version":"1.0.0-rc9.4","initial_items":0}
                     if "--preview" in sys.argv:
                         from PIL import ImageGrab
                         root.update()
