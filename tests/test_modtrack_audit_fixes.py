@@ -397,6 +397,114 @@ class ModTrackAuditFixes(unittest.TestCase):
         self.assertIn("6.2.0.1 [OLDVER]", msg)
         self.assertIn("6.2.2.2", msg)
 
+    def test_orphan_backup_and_missing_backup_are_recoverable(self):
+        # Case 1: clean data.win + orphan data.win.vstmod.original without receipt
+        self.m.data_win.write_bytes(make_form(b"clean_base" * 2048))
+        pc.confirm_baseline(self.m)
+        self.m.backup_data_win.write_bytes(make_form(b"orphan_old" * 2048))
+        plan = pc.preflight(self.m, [])
+        self.assertTrue(plan["orphan_backup"])
+        self.assertFalse(plan["has_backup"])
+        self.assertIn("data.win.vstmod.original", plan["backend_error"])
+        # Confirming baseline clears the orphan backup cleanly
+        pc.confirm_baseline(self.m)
+        self.assertFalse(self.m.backup_data_win.exists())
+        plan2 = pc.preflight(self.m, [])
+        self.assertFalse(plan2["orphan_backup"])
+        self.assertEqual(plan2["data_state"], "known_clean")
+
+        # Case 2: receipt exists and matches data.win, but backup was deleted
+        rec = {
+            "original": [1234, 5678, 0],
+            "active": pc.stamp(self.m.data_win),
+            "active_sha256": pc.sha256_file(self.m.data_win, use_cache=False),
+            "mods": ["autofish"],
+        }
+        pc.receipt(self.m).write_text(json.dumps(rec), encoding="utf-8")
+        plan3 = pc.preflight(self.m, [])
+        self.assertEqual(plan3["data_state"], "external_modified")
+        self.assertTrue(plan3["stale_receipt"])
+        self.assertFalse(plan3["has_backup"])
+        pc.confirm_baseline(self.m)
+        self.assertFalse(pc.receipt(self.m).exists())
+
+    def test_ambiguous_sprite_frame_and_shared_tpag_routing(self):
+        import struct
+        from PIL import Image
+        # Build a minimal valid FORM prefix with SPRT + SOND + TPAG + STRG containing
+        # both `sp_v5_save_notif` (2 frames) and `sp_v5_save_notif_1` (2 frames),
+        # plus `sp_shared_a` and `sp_shared_b` sharing one TPAG pointer.
+        buf = bytearray(b"FORM\x00\x00\x00\x00")
+        def add_str(s):
+            pos = len(buf)
+            buf.extend(s.encode("utf-8") + b"\x00")
+            return pos
+        # Place STRG first (or just raw strings inside STRG chunk)
+        strg_off = len(buf)
+        buf.extend(b"STRG\x00\x00\x00\x00\x00\x00\x00\x00")
+        n_a = add_str("sp_v5_save_notif")
+        n_a1 = add_str("sp_v5_save_notif_1")
+        n_sh1 = add_str("sp_shared_a")
+        n_sh2 = add_str("sp_shared_b")
+        struct.pack_into("<I", buf, strg_off + 4, len(buf) - strg_off - 8)
+        # TPAG entries (11 uint16s = 22 bytes each)
+        tpag_off = len(buf)
+        buf.extend(b"TPAG\x00\x00\x00\x00\x00\x00\x00\x00")
+        def add_tpag(sheet):
+            p = len(buf)
+            buf.extend(struct.pack("<11H", 0, 0, 16, 16, 0, 0, 16, 16, 16, 16, sheet))
+            return p
+        tp_a0, tp_a1 = add_tpag(0), add_tpag(0)
+        tp_a1_0, tp_a1_1 = add_tpag(1), add_tpag(1)
+        tp_shared = add_tpag(2)
+        struct.pack_into("<I", buf, tpag_off + 4, len(buf) - tpag_off - 8)
+        # SPRT chunk
+        sprt_off = len(buf)
+        buf.extend(b"SPRT\x00\x00\x00\x00")
+        buf.extend(struct.pack("<I", 4))
+        ptr_table = len(buf)
+        buf.extend(b"\x00" * 16)
+        def add_sprt(slot, name_off, tpags):
+            rec = len(buf)
+            struct.pack_into("<I", buf, ptr_table + slot * 4, rec)
+            buf.extend(struct.pack("<I", name_off))
+            buf.extend(b"\x00" * 52)  # up to +56
+            buf.extend(struct.pack("<I", len(tpags)))
+            for tp in tpags:
+                buf.extend(struct.pack("<I", tp))
+        add_sprt(0, n_a, [tp_a0, tp_a1])
+        add_sprt(1, n_a1, [tp_a1_0, tp_a1_1])
+        add_sprt(2, n_sh1, [tp_shared])
+        add_sprt(3, n_sh2, [tp_shared])
+        struct.pack_into("<I", buf, sprt_off + 4, len(buf) - sprt_off - 8)
+        # Empty SOND chunk
+        buf.extend(b"SOND\x04\x00\x00\x00\x00\x00\x00\x00")
+        struct.pack_into("<I", buf, 4, len(buf) - 8)
+        prefix = bytes(buf)
+
+        # Create a mod replacing all 4 frames + 1 shared TPAG sprite
+        mod_dir = self.m.library_dir / "SpriteMod"
+        (mod_dir / "sprites").mkdir(parents=True)
+        for fn in ("sp_v5_save_notif_0.png", "sp_v5_save_notif_1.png",
+                   "sp_v5_save_notif_1_0.png", "sp_v5_save_notif_1_1.png",
+                   "sp_shared_a_0.png"):
+            Image.new("RGBA", (16, 16), (255, 0, 0, 255)).save(mod_dir / "sprites" / fn)
+        mods = self.m.scan()
+        plan = pc.assets.plan_media_additions(prefix, mods, 10, 5)
+        # All 4 non-shared frames map cleanly to distinct (sprite, frame) in-place edits
+        self.assertEqual(
+            sorted(plan["inplace_images"].keys()),
+            [("sp_v5_save_notif", 0), ("sp_v5_save_notif", 1),
+             ("sp_v5_save_notif_1", 0), ("sp_v5_save_notif_1", 1)],
+        )
+        # sprite_records must succeed with zero TPAG collision
+        sheets = pc.assets.sprite_records(prefix, plan["inplace_images"])
+        self.assertEqual(len(sheets[0]), 2)
+        self.assertEqual(len(sheets[1]), 2)
+        # Shared TPAG sprite must NOT go in-place; it routes cleanly to appended TXTR!
+        self.assertEqual(len(plan["appended_txtrs"]), 1)
+        self.assertEqual(plan["per_mod_sprites"][0][0]["name"], "sp_shared_a")
+
 
 if __name__ == "__main__":
     unittest.main()

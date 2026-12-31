@@ -391,7 +391,7 @@ class Workbench:
         parts.append(state)
         if digest: parts.append(digest)
         self.target.configure(text="   ·   ".join(parts))
-        self.baseline_btn.active(p.get("data_state") in ("unknown_baseline","external_modified") and not p.get("has_backup"))
+        self.baseline_btn.active((p.get("data_state") in ("unknown_baseline","external_modified") or p.get("orphan_backup")) and not p.get("has_backup"))
         self.apply_btn.active(p["ready"]);self.restore_btn.active(p["has_backup"])
         self.disable_all_btn.active(bool(self.enabled))
         self.count.configure(text="拖动排序 / Alt+↑↓")
@@ -593,9 +593,14 @@ class Workbench:
         self.m.game_dir=Path(folder);self.m.save_state();self._fp_key=None;self._fp_dirty=True;self.scan()
     def confirm_baseline(self):
         if self.busy:return
-        if self.plan.get("has_backup") or self.plan.get("data_state") not in ("unknown_baseline","external_modified"):
+        if self.plan.get("has_backup") or (self.plan.get("data_state") not in ("unknown_baseline","external_modified") and not self.plan.get("orphan_backup")):
             self.report("当前文件不需要重新确认底包",WARN);return
-        if self.plan.get("stale_receipt"):
+        if self.plan.get("orphan_backup"):
+            prompt=(
+                "检测到游戏目录中残留了未登记的旧备份文件（data.win.vstmod.original），但缺少对应的安装记录。\n\n"
+                "请确认当前 data.win 已是干净原版。点击确定后将清理残留的旧备份文件，并以当前 data.win 作为干净底包基准。"
+            )
+        elif self.plan.get("stale_receipt"):
             if self.plan.get("known_clean_current"):
                 prompt=(
                     "已检测到当前 data.win 已在外部恢复为官方干净原版，但游戏目录中残留了旧的 ModTrack 安装记录与旧备份。\n\n"
@@ -785,7 +790,7 @@ def main():
                     assert pc.FORM.is_file() and m.cli_path.is_file()
                     pc.run([m.cli_path,"selftest"])
                     assert pc.pc_source("gml_GlobalScript_define_options")
-                    log={"items":len(app.items),"enabled":len(app.enabled),"frozen":FROZEN,"version":"1.0.0-rc9.1","initial_items":0}
+                    log={"items":len(app.items),"enabled":len(app.enabled),"frozen":FROZEN,"version":"1.0.0-rc9.3","initial_items":0}
                     if "--preview" in sys.argv:
                         from PIL import ImageGrab
                         root.update()

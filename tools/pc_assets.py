@@ -172,20 +172,61 @@ def parse_font_csv(csv_path):
         meta["range_end"]=meta["glyphs"][-1][0]
     return meta
 
+def _sprite_frame_list(b, q):
+    ver = uint(b, q + 60)
+    frames_off = q + 56
+    if uint(b, frames_off) == 0xffffffff:
+        if ver in (1, 2, 3) and uint(b, q + 64) == 0:
+            frames_off = q + 76 + (ver - 1) * 4
+        else:
+            return 0, 0
+    return frames_off, uint(b, frames_off)
+
+def _resolve_sprite_target(stem, sprt_table, b):
+    """Match VSML/UMT `<sprite_name>_<frame>.png` convention first.
+    Avoid misparsing `<sprite>_1.png` as `<sprite_1>` frame 0 when both
+    `<sprite>` (with >=2 frames) and `<sprite_1>` exist in SPRT.
+    """
+    low = stem.lower()
+    mat = re.fullmatch(r"(.+)_(\d+)", stem)
+    if mat:
+        base_name = mat[1]
+        base_key = base_name.lower()
+        idx = int(mat[2])
+        if base_key in sprt_table:
+            _, fcnt = _sprite_frame_list(b, sprt_table[base_key])
+            if idx < fcnt or low not in sprt_table:
+                return base_name, base_key, idx
+    if low in sprt_table:
+        return stem, low, 0
+    if mat:
+        return mat[1], mat[1].lower(), int(mat[2])
+    return stem, low, 0
+
 def plan_media_additions(prefix_bytes, mods, orig_txtr_count, orig_audo_count):
     """Split mod fonts/sprites/audios into:
     - in-place overrides (fast delta path) when replacing existing same-size sprite or group-0 sound
-    - appended media pages/blobs (fonts, new/resized sprites, backgrounds, new sounds) with assigned TXTR/AUDO indices.
+    - appended media pages/blobs (fonts, new/resized/shared/empty-frame sprites, backgrounds, new sounds) with assigned TXTR/AUDO indices.
     """
     b=prefix_bytes
     sprt_table=records(b,b"SPRT")
     sond_table=records(b,b"SOND")
+    # Count TPAG references across all sprites so shared TPAG frames are never
+    # edited in-place (which would corrupt sibling frames or collide in sprite_records).
+    tpag_refcount=defaultdict(int)
+    for q in sprt_table.values():
+        frames_off,fcnt=_sprite_frame_list(b,q)
+        if not frames_off:continue
+        for fi in range(fcnt):
+            tp=uint(b,frames_off+4+fi*4)
+            if tp:tpag_refcount[tp]+=1
     appended_txtrs=[]  # list of (Path_to_png, width, height)
     appended_audos=[]  # list of Path_to_audio
     per_mod_fonts={}
     per_mod_sprites={}
     per_mod_audios={}
-    inplace_images={}
+    inplace_images={}  # (sprt_key_lower, frame_idx) -> Path
+    inplace_tpags={}   # tpag_ptr -> (sprt_key_lower, frame_idx)
     inplace_sounds={}
     media_digest=hashlib.sha256()
 
@@ -230,31 +271,28 @@ def plan_media_additions(prefix_bytes, mods, orig_txtr_count, orig_audo_count):
                     media_digest.update(f"bg:{stem}:{sha(png)}".encode())
                     continue
                 # Determine if this can use fast in-place atlas edit
-                key=stem.lower();frame=0;orig_name=stem
-                if key not in sprt_table:
-                    mat=re.fullmatch(r"(.+)_(\d+)",stem)
-                    if mat:
-                        orig_name=mat[1];key=mat[1].lower();frame=int(mat[2])
+                orig_name,key,frame=_resolve_sprite_target(stem,sprt_table,b)
+                target_id=(key,frame)
                 can_inplace=False
+                tp=0
                 if key in sprt_table:
-                    q=sprt_table[key]
-                    ver=uint(b,q+60);frames_off=q+56
-                    if uint(b,frames_off)==0xffffffff:
-                        if ver in (1,2,3) and uint(b,q+64)==0:
-                            frames_off=q+76+(ver-1)*4
-                        else:frames_off=0
-                    if frames_off and frame<uint(b,frames_off):
+                    frames_off,fcnt=_sprite_frame_list(b,sprt_table[key])
+                    if frames_off and frame<fcnt:
                         tp=uint(b,frames_off+4+frame*4)
-                        if tp:
+                        if tp and tpag_refcount.get(tp,0)==1 and (tp not in inplace_tpags or inplace_tpags[tp]==target_id):
                             x,y,w,h,dx,dy,dw,dh,ow,oh,sheet=struct.unpack_from("<11H",b,tp)
                             with Image.open(png) as im:
                                 if im.format=="PNG" and min(dw,dh,w,h)>0 and im.size in [(ow,oh),(dw,dh),(w,h)]:
                                     can_inplace=True
-                if can_inplace and stem.lower() not in inplace_images:
-                    inplace_images[stem.lower()]=png
-                    media_digest.update(f"spr_in:{stem.lower()}:{sha(png)}".encode())
+                if can_inplace:
+                    inplace_images[target_id]=png
+                    inplace_tpags[tp]=target_id
+                    media_digest.update(f"spr_in:{key}:{frame}:{sha(png)}".encode())
                 else:
-                    # Append new TXTR page + TPAG + SPRT update/add (supports new sprites, extra frames, arbitrary size!)
+                    # Drop any earlier in-place override for the same target frame if a later mod replaces it via appended TXTR
+                    if target_id in inplace_images:
+                        del inplace_images[target_id]
+                    # Append new TXTR page + TPAG + SPRT update/add (supports new/resized/shared/empty-frame sprites!)
                     with Image.open(png) as im:
                         if im.format!="PNG" or im.width*im.height>16777216:
                             raise ValueError("贴图必须是有效 PNG: "+png.name)
@@ -372,23 +410,22 @@ def sprite_records(b,images):
     sprites=records(b,b"SPRT")
     used=set()
     for name,path in images.items():
-        key=name;frame=0
-        if key not in sprites:
-            mat=re.fullmatch(r"(.+)_(\d+)",key)
-            if not mat or mat[1] not in sprites:raise ValueError("找不到现有贴图 "+key)
-            key=mat[1];frame=int(mat[2])
+        if isinstance(name,tuple):
+            key,frame=name
+            label=f"{key}_{frame}"
+        else:
+            _,key,frame=_resolve_sprite_target(name,sprites,b)
+            label=name
+        if key not in sprites:raise ValueError("找不到现有贴图 "+label)
         q=sprites[key]
-        ver=uint(b,q+60)
-        frames=q+56
-        if uint(b,frames)==0xffffffff:
-            if ver not in (1,2,3) or uint(b,q+64)!=0:raise ValueError("不支持骨骼或矢量图 "+key)
-            frames=q+76+(ver-1)*4
-        if frame>=uint(b,frames):raise ValueError("贴图帧超出范围 "+name)
+        frames,fcnt=_sprite_frame_list(b,q)
+        if not frames:raise ValueError("不支持骨骼或矢量图 "+key)
+        if frame>=fcnt:raise ValueError("贴图帧超出范围 "+label)
         p=uint(b,frames+4+frame*4)
-        if not p or p in used:raise ValueError("空帧或共享贴图重复修改 "+name)
+        if not p or p in used:raise ValueError("空帧或共享贴图重复修改 "+label)
         used.add(p)
         x,y,w,h,dx,dy,dw,dh,ow,oh,sheet=struct.unpack_from("<11H",b,p)
-        if min(dw,dh,w,h)==0:raise ValueError("空贴图 "+name)
+        if min(dw,dh,w,h)==0:raise ValueError("空贴图 "+label)
         groups[sheet].append((path,(x,y,w,h),(dx,dy,dw,dh,ow,oh)))
     return groups
 

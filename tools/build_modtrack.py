@@ -1,4 +1,4 @@
-﻿"""Offline build, requires pyinstaller, tkinterdnd2, pillow and prebuilt PC tools."""
+"""Offline build, requires pyinstaller, tkinterdnd2, pillow and prebuilt PC tools."""
 import shutil,sys,os,subprocess,zipfile,re,sysconfig
 from pathlib import Path
 from PIL import Image,ImageDraw
@@ -6,7 +6,7 @@ tools=Path(__file__).resolve().parent
 root=tools.parents[1]
 stage=Path(os.environ["TEMP"])/"modtrack-desktop-build"
 stage.mkdir(parents=True,exist_ok=True)
-dest=Path(os.environ.get("MODTRACK_DEST", str(root/"releases"/"ModTrack"/"1.0.0-rc9.1")))
+dest=Path(os.environ.get("MODTRACK_DEST", str(root/"releases"/"ModTrack"/"1.0.0-rc9.3")))
 dist=dest/"ModTrack"
 if dist.exists() and any(p.name not in {"_internal","ModTrack.exe","Licenses","README.md"} for p in dist.iterdir()):raise RuntimeError("璇锋洿鎹㈡瀯寤虹洰褰曪紝淇濈暀鐜版湁 Mod 搴?)
 # Include all original PC scripts from en_gml so third-party code-patch mods

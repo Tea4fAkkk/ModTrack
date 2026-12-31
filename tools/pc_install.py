@@ -346,7 +346,19 @@ def inspect_data_win(path, *, full=False, fresh=True, game_dir=None, receipt_pat
     if rec:
         expected = rec.get("active_sha256")
         expected_quick = rec.get("active_quick_sha256")
-        if expected and rec.get("active") == info["stamp"] and expected == info["full_sha256"]:
+        backup_missing_or_changed = bool(
+            backup_path is not None and (
+                not Path(backup_path).is_file()
+                or not rec.get("original")
+                or rec.get("original") != stamp(Path(backup_path))
+            )
+        )
+        if backup_missing_or_changed:
+            info["stale_receipt"] = True
+            if info.get("full_sha256") in KNOWN_BASE_SHA256:
+                info["known_clean_current"] = True
+            info.update(status="external_modified", reason="安装前备份（data.win.vstmod.original）丢失或已被修改；若确认当前 data.win 干净，可点“确认干净底包”清理旧记录")
+        elif expected and rec.get("active") == info["stamp"] and expected == info["full_sha256"]:
             info.update(status="own_install", reason="当前文件与 ModTrack 安装记录一致")
         elif rec.get("active") == info["stamp"] and not expected and expected_quick:
             info.update(status="own_install", reason="当前文件与 ModTrack 快速指纹一致")
@@ -375,6 +387,7 @@ def inspect_data_win(path, *, full=False, fresh=True, game_dir=None, receipt_pat
             info["reason"] = "文件有效，但无法证明它是干净底包。可能来自其他版本或 Mod 管理器"
     if backup_path and Path(backup_path).is_file() and not rec:
         info["backup_present"] = True
+        info["orphan_backup"] = True
         if info["status"] == "unknown_baseline":
             info["reason"] += "，同时存在未登记的 backup 文件"
     return info
@@ -631,11 +644,11 @@ def read_record(m, *, verify_content=True, fast=False):
     path = receipt(m)
     if not path.exists():
         if m.backup_data_win.exists():
-            raise ValueError("存在未登记的安装备份，已停止写入以保留备份")
+            raise ValueError("游戏目录中残留了未登记的旧备份（data.win.vstmod.original），已停止写入以保留备份。如确认当前 data.win 干净，请先点击“确认干净底包”清理旧备份后再安装")
         return {}
     rec = json.loads(path.read_text("utf8"))
     if not rec.get("original") or not m.backup_data_win.is_file() or rec["original"] != stamp(m.backup_data_win):
-        raise ValueError("安装前备份丢失或已被修改")
+        raise ValueError("安装前备份（data.win.vstmod.original）丢失或已被修改；确认当前 data.win 干净后可点击“确认干净底包”重置记录")
     if rec.get("active") != stamp(m.data_win):
         raise ValueError("data.win 已被外部更新，已停止覆盖。请检查 Steam 版本和备份")
     if verify_content:
@@ -773,6 +786,7 @@ def preflight(m,infos=None):
                 data_reason=data_info["reason"], data_sha256=data_info.get("full_sha256", ""),
                 game_version=data_info.get("game_version", ""),
                 stale_receipt=bool(data_info.get("stale_receipt")),
+                orphan_backup=bool(data_info.get("orphan_backup")),
                 known_clean_current=bool(data_info.get("known_clean_current")),
                 legacy_info=legacy_info, requires_legacy=data_needs_baseline and legacy_available,
                 data_warning=data_warning)
